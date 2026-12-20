@@ -1,0 +1,120 @@
+{
+  "problem": "PC-005290",
+  "problem_number": 5290,
+  "title": "Analytical exclusion, non-identifiability, and finite-slab bounds for interface-facilitated glass relaxation (audited 3D polydisperse soft-sphere partial result)",
+  "claim_type": "partial_result",
+  "which_open_part": "Proves exact regularity, canonical detailed balance, and periodic COM-removal OU thermostat bias for the inhomogeneous slab-swap-MD system; proves a universal Fickian reaction-diffusion ceiling z_eff(x,T) < 2 under explicit non-degeneracy conditions across absorbing, non-increasing Dirichlet, and Robin boundaries (semi-infinite and finite slab, arbitrary non-increasing bulk decay); proves the exact Chebyshev equioscillation non-identifiability formula Delta*(rho,z) = (z/2)(w - 1 - ln w) and global fixed-window bound Delta*(M,z) < M^2/(16z) between offset power-law (Model P) and linear-barrier (Model L) profiles; proves exact spherical-cap direct swap-overlap, fixed-diameter vs swap-decorrelated random-mixing floor, two-interface suppression, and minimum box-size bounds; and audits 8 shards (1,024 trajectories: 4 orig 150k-step + 4 extended 1.5M-step runs) of the 3D polydisperse soft-sphere model. Does NOT derive a parameter-free first-principles microscopic theory of z(T) and tau(x,T).",
+  "main_results": {
+    "continuum_polydispersity_delta": "[0.229299, 0.229300]",
+    "sigma_bounds_exact": "[29/40, 29/18] = [0.725, 1.611112]",
+    "nonadditive_monotonicity_margin": "16/45 in [0.355555, 0.355556]",
+    "com_removal_ou_factor_cont": "[0.990066, 0.990067]",
+    "com_removal_ou_factor_trace_sampled": "[0.991893, 0.991894]",
+    "com_removal_chi2_dof8": {
+      "naive_equipartition": 46.98,
+      "ou_cont": 7.288,
+      "ou_trace_sampled": 7.331,
+      "pooled_N_delta_KE_over_K0": "-0.8066 +/- 0.1247"
+    },
+    "fickian_ceiling_z_eff": "< 2 strictly under non-degeneracy conditions (max observed numeric: slab 2.00000000 with deficit 1.22e-09, robin 1.814023, dirichlet_exp 1.932949)",
+    "offset_ols_suppression_x0_3.4": {
+      "N125": "[0.10532, 0.10533] ([9.494, 9.495]x)",
+      "N216": "[0.12304, 0.12305] ([8.127, 8.128]x)"
+    },
+    "chebyshev_Delta_star_nats": {
+      "PC5290_N125_z5": "[0.02114, 0.02115]",
+      "PC5290_N216_z5": "[0.02875, 0.02876]",
+      "PC5290_N216_z9": "[0.05175, 0.05176]",
+      "3D_win_0_1.1_z9": "[0.04414, 0.04415]",
+      "3D_win_0_1.5_z6.5": "[0.05415, 0.05416]",
+      "3D_win_0_5.0_z9": "[0.45501, 0.45502]",
+      "2D_win_0_5.0_z12": "[0.63062, 0.63063]"
+    },
+    "fixed_window_global_bound": "Delta*(M, z) < M^2 / (16 z); M_min > 4*sqrt(z*Delta*)",
+    "min_decades_peak_to_peak_1.0_dec": {
+      "note": "outward [nec_floor, suff_ceil]: strictly necessary > lo, sufficient >= hi",
+      "z2": "[2.807, 2.808]",
+      "z4": "[3.848, 3.849]",
+      "z6": "[4.663, 4.664]",
+      "z9": "[5.671, 5.672]",
+      "z12": "[6.525, 6.526]"
+    },
+    "f_swap_bin0_rc1.45": {
+      "N125": "[0.4463, 0.4464]",
+      "N216": "[0.4356, 0.4357]"
+    },
+    "ideal_random_mixing_floors_rc1.45": {
+      "N125_size_bias_ratio": "[1.25306, 1.25307]",
+      "N125_swap_decorrelated": "[0.09237, 0.09238] (empirical T=0.165: 0.10126, 1.0962x)",
+      "N125_fixed_diameter": "[0.11575, 0.11576] (empirical T=0.165: 0.10126, 0.8748x)",
+      "N216_size_bias_ratio": "[1.25514, 1.25515]",
+      "N216_swap_decorrelated": "[0.05350, 0.05351] (empirical T=0.165: 0.05812, 1.0863x)",
+      "N216_fixed_diameter": "[0.06716, 0.06717] (empirical T=0.165: 0.05812, 0.8654x)"
+    },
+    "zero_overlap_min_N_x5.0_rc1.49": {
+      "split_25_75": 7686,
+      "split_50_50": 25941
+    },
+    "t060_extension_128_reps": {
+      "t_end_ratio": 9.0244,
+      "mean_fs": "0.4153 -> 0.2482",
+      "fs_le_inve": "49/128 -> 109/128",
+      "mean_ret": "0.8598 -> 0.7816",
+      "ret_le_0.7": "0/128 -> 12/128",
+      "pooled_0.7_crossings": "0/12 bins"
+    },
+    "t095_N216_b5_resolution": "33/64 -> 0/64 uncrossed single replicas; pooled tau = 321.0",
+    "ext_N216_raw_z_OLS": {
+      "T0.095": "0.3034 +/- 0.0378",
+      "T0.130": "0.1541 +/- 0.0184",
+      "T0.165": "0.1123 +/- 0.0170"
+    },
+    "pooling_bracket_diffs": "orig 2/48, ext 2/48"
+  },
+  "honest_limits": [
+    "Does not derive a first-principles microscopic formula for z(T) or tau(x, T) from atomistic interactions.",
+    "Does not distinguish hierarchical logarithmic barriers (Model P) from linear distance barriers (Model L) on the audited windows (RMSE gap < 0.01 nats).",
+    "Audited 3D boxes (N=125, 216; L_MD=2.5, 3.0) fall far below the zero-direct-overlap threshold N >= 7686 (25/75) or 25941 (50/50) at x_max=5.",
+    "Audited 3D code evaluates r_ij(t) < 1.45*sigma_ij(t) with current swapped diameters rather than initial sigma_ij(0), uses 50/50 split and r_nb=1.45 vs 25/75 and 1.49 in Ref. [1], and leaves T=0.060 uncrossed at C_B=0.7 in all 12 pooled bins.",
+    "At T=0.060, excess bond loss correlates strongly with both f_swap (R^2=0.9704, 0.9923) and cosh (0.9867, 0.9961), so direct overlap cannot be separated from facilitation using those 6 bins alone."
+  ],
+  "verification": {
+    "script": "verify.sh",
+    "output": "check_output.txt",
+    "precision": "python-flint arb 80 decimal digits (>265 bits) with outward Decimal ROUND_FLOOR/ROUND_CEILING",
+    "data_archive": "data/slab_summary.json.gz",
+    "data_gz_sha256": "6f89f651eace5ea27f10d947ac804941fac77d781e3e473308aeb0688cde3511",
+    "data_raw_sha256": "0ad196d590a32b03afd3e3d865e3641d120841f7c1217f7a0168f63412f0c89c",
+    "tamper_tests_passed": 6
+  },
+  "references": [
+    "https://doi.org/10.1103/PhysRevLett.132.258201",
+    "https://arxiv.org/abs/2310.16935",
+    "https://doi.org/10.1039/D4SM00221K",
+    "https://arxiv.org/abs/2402.11210",
+    "https://arxiv.org/abs/2608.21219",
+    "https://doi.org/10.1007/BF01453764",
+    "https://doi.org/10.1103/PhysRevLett.83.3238",
+    "https://doi.org/10.1021/jp045491e",
+    "https://doi.org/10.1103/PhysRevX.1.021013",
+    "https://arxiv.org/abs/1107.3628",
+    "https://doi.org/10.1021/jz4018943",
+    "https://doi.org/10.1103/PhysRevLett.58.767",
+    "https://doi.org/10.1103/PhysRevX.7.021039",
+    "https://doi.org/10.1088/1742-5468/ab1910",
+    "https://doi.org/10.1103/PhysRevX.12.041028",
+    "https://doi.org/10.1038/s41567-022-01508-z",
+    "https://doi.org/10.1073/pnas.1706860114",
+    "https://doi.org/10.1038/s41467-019-09512-3"
+  ],
+  "files": [
+    "README.md",
+    "proof.md",
+    "verify.py",
+    "verify.sh",
+    "check_output.txt",
+    "log.md",
+    "candidate.json",
+    "data/slab_summary.json.gz"
+  ]
+}

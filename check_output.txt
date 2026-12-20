@@ -1,0 +1,91 @@
+DATA_SHA256: gz=6f89f651eace5ea27f10d947ac804941fac77d781e3e473308aeb0688cde3511 raw=0ad196d590a32b03afd3e3d865e3641d120841f7c1217f7a0168f63412f0c89c
+=== THEOREM 1: MICROSCOPIC MODEL, STATIONARITY & THERMOSTAT BIAS ===
+T1a: C2 potential exact v(1)=v'(1)=v''(1)=0; V''(r)>0 verified on z in (0,1)
+     c0 = [-1.924146, -1.924145], c2 = [2.111062, 2.111063], c4 = [-0.591098, -0.591097]
+T1b: sigma_min = 29/40 = 0.725, sigma_max = 29/18 in [1.611111, 1.611112]
+     <sigma^2> = (29/22) ln(20/9) in [1.052578, 1.052579], delta in [0.229299, 0.229300]
+     monotonicity margin 1 - 2*eta*sigma_max = 16/45 in [0.355555, 0.355556]
+     1.45*sigma_ij in [1.05124, 2.33612] < 2.5 (L/2 for N=125)
+     1.49*sigma_max <= 2.40056
+     N=125: sig=[0.72616, 1.59859], delta=[0.22927, 0.22928], <sig_ij^3>=[0.90420, 0.90421], <sig_ij^6>/<sig_ij^3>^2=[1.25306, 1.25307], ideal_<n>=[11.4543, 11.4544], floor_swap=[0.09237, 0.09238], floor_fixed=[0.11575, 0.11576]
+     N=216: sig=[0.72567, 1.60383], delta=[0.22929, 0.22930], <sig_ij^3>=[0.90508, 0.90509], <sig_ij^6>/<sig_ij^3>^2=[1.25514, 1.25515], ideal_<n>=[11.5044, 11.5045], floor_swap=[0.05350, 0.05351], floor_fixed=[0.06716, 0.06717]
+T1c: slab-swap detailed-balance check max|pi_a P_ab - pi_b P_ba| = 3.47e-18, max|pi P - pi| = 0.00e+00
+T1d: f_ou_cont = [0.990066, 0.990067], f_ou_trace_sampled = [0.991893, 0.991894]
+     MC free-OU COM test (245k sampled / 250k steps, ages 0..4): N*(<K>/(T/2)-1) = -0.9516 vs exact cycle -0.9920
+
+=== THEOREM 2: FICKIAN EXCLUSION & CHEBYSHEV NON-IDENTIFIABILITY ===
+T2a: max z_eff (finite-slab absorbing+KWW) = 2.00000000 (2 - z_eff = 1.22e-09 > 0)
+     max z_eff (semi-inf Robin+KWW) = 1.814023 < 2 (PDE res=9.71e-07, BC res=1.76e-11)
+     max z_eff (semi-inf Dirichlet exp) = 1.932949 < 2
+     exact erf identity z_eff(u=0.8,v=0.35) = [0.956319, 0.956320] (FD=0.956319)
+T2b: N=125 (x0=3.4): x/(x+x0) in [0.02972, 0.25207], OLS z_eff/z = [0.10532, 0.10533] (suppression factor [9.494, 9.495]x)
+T2b: N=216 (x0=3.4): x/(x+x0) in [0.03546, 0.28796], OLS z_eff/z = [0.12304, 0.12305] (suppression factor [8.127, 8.128]x)
+T2c: Exact Chebyshev minimax separation Delta*(rho, z) = (z/2)(w - 1 - ln w):
+     PC5290_N125_z5    : rho=[1.29726, 1.29727], Delta*=[0.02114, 0.02115] nats (+-0.0092 dec, exp=[1.0213, 1.0214])
+     PC5290_N216_z5    : rho=[1.35460, 1.35461], Delta*=[0.02875, 0.02876] nats (+-0.0125 dec, exp=[1.0291, 1.0292])
+     PC5290_N216_z9    : rho=[1.35460, 1.35461], Delta*=[0.05175, 0.05176] nats (+-0.0225 dec, exp=[1.0531, 1.0532])
+     3D_win_0_1.1_z9   : rho=[1.32352, 1.32353], Delta*=[0.04414, 0.04415] nats (+-0.0192 dec, exp=[1.0451, 1.0452])
+     3D_win_0_1.5_z6.5 : rho=[1.44117, 1.44118], Delta*=[0.05415, 0.05416] nats (+-0.0236 dec, exp=[1.0556, 1.0557])
+     3D_win_0_5.0_z9   : rho=[2.47058, 2.47059], Delta*=[0.45501, 0.45502] nats (+-0.1977 dec, exp=[1.5761, 1.5762])
+     2D_win_0_5.0_z12  : rho=[2.51515, 2.51516], Delta*=[0.63062, 0.63063] nats (+-0.2739 dec, exp=[1.8787, 1.8788])
+     Fixed-window Delta*(M, z) and peak-to-peak 2*Delta*/ln(10):
+     10^2 (z= 9): Delta*=[0.14674, 0.14675] nats < M^2/(16z)=0.14728, 2*Delta*/ln10=[0.1274, 0.1275] dec
+     10^4 (z=12): Delta*=[0.43825, 0.43826] nats < M^2/(16z)=0.44183, 2*Delta*/ln10=[0.3806, 0.3807] dec
+     10^6 (z=12): Delta*=[0.97632, 0.97633] nats < M^2/(16z)=0.99411, 2*Delta*/ln10=[0.8480, 0.8481] dec
+     Minimum decades log10(tau_max/tau_smc) [nec > floor(lo), suff >= ceil(hi); closed-form lb > floor]:
+       gap=0.2 dec: z=2:[1.194,1.195](lb>1.178)  z=4:[1.677,1.678](lb>1.667)  z=6:[2.050,2.051](lb>2.041)  z=9:[2.507,2.508](lb>2.500)  z=12:[2.893,2.894](lb>2.887)
+       gap=0.5 dec: z=2:[1.924,1.925](lb>1.863)  z=4:[2.678,2.679](lb>2.636)  z=6:[3.262,3.263](lb>3.228)  z=9:[3.982,3.983](lb>3.954)  z=12:[4.590,4.591](lb>4.565)
+       gap=1.0 dec: z=2:[2.807,2.808](lb>2.636)  z=4:[3.848,3.849](lb>3.727)  z=6:[4.663,4.664](lb>4.565)  z=9:[5.671,5.672](lb>5.591)  z=12:[6.525,6.526](lb>6.456)
+     b_eff(T=0.12, z=3.4, x in [0, 2.0], x0=3.4) = [0.0943, 0.0944]
+     b_eff(T=0.09, z=6.5, x in [0, 1.5], x0=3.4) = [0.1425, 0.1426]
+     b_eff(T=0.074, z=9.0, x in [0, 1.1], x0=3.4) = [0.1697, 0.1698]
+
+=== THEOREM 3: FINITE-SLAB OVERLAP, RANDOM-MIXING FLOOR & 2-INTERFACE BOUNDS ===
+T3a: Exact spherical-cap swap-overlap f_swap(b) for N=125 (L=5, L_MD/2=1.25):
+     rc_min  (rc=1.0513): b0=[0.4261, 0.4262]  b1=[0.2843, 0.2844]  b2=[0.1600, 0.1601]  b3=[0.0649, 0.0650]  b4=[0.0106, 0.0107]  b5=[0.0000, 0.0001]
+     rc_mean (rc=1.45): b0=[0.4463, 0.4464]  b1=[0.3411, 0.3412]  b2=[0.2426, 0.2427]  b3=[0.1552, 0.1553]  b4=[0.0834, 0.0835]  b5=[0.0361, 0.0362]
+     rc_max  (rc=2.3362): b0=[0.4666, 0.4667]  b1=[0.4037, 0.4038]  b2=[0.3527, 0.3528]  b3=[0.3144, 0.3145]  b4=[0.2888, 0.2889]  b5=[0.2761, 0.2762]
+T3a: Exact spherical-cap swap-overlap f_swap(b) for N=216 (L=6, L_MD/2=1.50):
+     rc_min  (rc=1.0513): b0=[0.4116, 0.4117]  b1=[0.2450, 0.2451]  b2=[0.1087, 0.1088]  b3=[0.0228, 0.0229]  b4=[0.0001, 0.0002]  b5=[0.0000, 0.0000]
+     rc_mean (rc=1.45): b0=[0.4356, 0.4357]  b1=[0.3108, 0.3109]  b2=[0.1975, 0.1976]  b3=[0.1034, 0.1035]  b4=[0.0363, 0.0364]  b5=[0.0036, 0.0037]
+     rc_max  (rc=2.3362): b0=[0.4599, 0.4600]  b1=[0.3807, 0.3808]  b2=[0.3044, 0.3045]  b3=[0.2390, 0.2391]  b4=[0.1949, 0.1950]  b5=[0.1728, 0.1729]
+T3b: Ideal-gas random-mixing floors & affine threshold shifts (C_B=0.7 -> C_tilde):
+     N=125: C_swap^inf = [0.09237, 0.09238] (theta_eff=[0.66946, 0.66947]), C_fixed^inf = [0.11575, 0.11576] (theta_eff=[0.66072, 0.66073])
+     N=216: C_swap^inf = [0.05350, 0.05351] (theta_eff=[0.68303, 0.68304]), C_fixed^inf = [0.06716, 0.06717] (theta_eff=[0.67840, 0.67841])
+T3c: KWW 2-interface z_eff^(2) verified (midpoint=0); at b4 (x=1.125, L_MD=3, z=5, beta=0.7): z_eff=3.8533/5
+     at b5 (x=1.375, L_MD=3, z=5, beta=0.7): z_eff=1.6967/5
+T3d: Necessary box-size L_MD > 2*(x_max + r_{c,max}) at rho=1:
+     x5.0_rc1.49_HB  : L_MD > 14.802, N(25/75) >= 7686, N(50/50) >= 25941
+     x5.0_rc1.45_sim : L_MD > 14.673, N(25/75) >= 7487, N(50/50) >= 25269
+     x1.5_rc1.45_sim : L_MD > 7.673, N(25/75) >= 1071, N(50/50) >= 3613
+
+=== THEOREM 4: 8-SHARD (1024-REPLICA) 3D SLAB-SWAP-MD AUDIT ===
+T4a: 16 ensembles (1024 trajectories) verified; ext/orig t_end ratio = 9.0244x; max force_test = 3.17e-07
+T4b: T=0.060 (128 reps): mean_fs 0.4153 -> 0.2482, fs<=1/e 49/128 -> 109/128, mean_ret 0.8598 -> 0.7816, ret<=0.7 0/128 -> 12/128
+     T=0.060 N=125: pooled min_CB b0=0.7314, b5=0.8029; 1-CB_end=0.1834+0.1817*f_swap (R2=0.9704, lin=0.9211, cosh=0.9867); thr=0.80 (4/6 bins) z=0.3433, T*dlnT/dx=0.0631
+     T=0.060 N=216: pooled min_CB b0=0.7296, b5=0.8200; 1-CB_end=0.1779+0.2036*f_swap (R2=0.9923, lin=0.9450, cosh=0.9961); thr=0.80 (4/6 bins) z=0.6846, T*dlnT/dx=0.1078
+T4c: Extended 1.5M-step pooled C_B=0.7 crossings & bootstrap SE (1000 resamples):
+     T=0.095 N=125: tau=[121.5 154.9 197.8 219.5 219.9 214.9] | z=0.2671±0.0353 (z03=0.3064±0.0467) | T*dlnT/dx=0.0522±0.0076 | RMSE(P/L)=0.0965/0.1039 | uncr_b5:22->0
+     T=0.095 N=216: tau=[151.8 195.6 233.3 255.3 286.3 321.0] | z=0.3034±0.0378 (z03=0.2683±0.0406) | T*dlnT/dx=0.0540±0.0068 | RMSE(P/L)=0.0383/0.0477 | uncr_b5:33->0
+     T=0.130 N=125: tau=[38.7 43.1 41.6 48.8 50.3 54.4] | z=0.1318±0.0252 (z03=0.0954±0.0328) | T*dlnT/dx=0.0414±0.0074 | RMSE(P/L)=0.0344/0.0334 | uncr_b5:0->0
+     T=0.130 N=216: tau=[37.6 41.2 45.9 46.7 53.4 54.0] | z=0.1541±0.0184 (z03=0.1169±0.0216) | T*dlnT/dx=0.0387±0.0047 | RMSE(P/L)=0.0236/0.0260 | uncr_b5:0->0
+     T=0.165 N=125: tau=[15.3 17.2 18.3 20.8 20.6 18.9] | z=0.1179±0.0277 (z03=0.1434±0.0288) | T*dlnT/dx=0.0391±0.0105 | RMSE(P/L)=0.0610/0.0639 | uncr_b5:0->0
+     T=0.165 N=216: tau=[16.6 18.0 19.1 20.3 22.4 20.7] | z=0.1123±0.0170 (z03=0.0983±0.0152) | T*dlnT/dx=0.0342±0.0057 | RMSE(P/L)=0.0369/0.0395 | uncr_b5:0->0
+T4d: Floor T=0.130 N=125: last5=0.10679 vs C_swap^inf=0.09237 (1.1561x) | vs C_fixed^inf=0.11575 (0.9226x)
+T4d: Floor T=0.130 N=216: last5=0.06793 vs C_swap^inf=0.05351 (1.2695x) | vs C_fixed^inf=0.06716 (1.0115x)
+T4d: Floor T=0.165 N=125: last5=0.10126 vs C_swap^inf=0.09237 (1.0962x) | vs C_fixed^inf=0.11575 (0.8748x)
+T4d: Floor T=0.165 N=216: last5=0.05812 vs C_swap^inf=0.05351 (1.0863x) | vs C_fixed^inf=0.06716 (0.8654x)
+T4e: COM-removal KE chi2 (dof=8): naive=46.980, OU_cont=7.288, OU_disc=7.331 (delta=39.649); pooled N*(KE/(3T/2)-1)=-0.8066±0.1247 (exact OU=-0.9919)
+T4f: Pooled vs per-replica crossing-bracket diffs: orig=2/48, ext=2/48
+     orig_150k: T=0.095 N=216 b=4 pooled_lo=263.868 rep_avg_lo=None
+     orig_150k: T=0.13 N=216 b=5 pooled_lo=60.87 rep_avg_lo=53.866
+     ext_1.5M: T=0.13 N=125 b=2 pooled_lo=37.33 rep_avg_lo=42.184
+     ext_1.5M: T=0.13 N=216 b=5 pooled_lo=53.866 rep_avg_lo=47.668
+T4g: Orig-vs-ext t=0 build non-determinism audit:
+     T=0.060: force_diffs=110/128 (max=1.28e-07), E0_or_n0_diffs=6/128 (max|dE0|=2.000e-10, max|dn0|=0)
+     T=0.095: force_diffs=97/128 (max=2.27e-07), E0_or_n0_diffs=128/128 (max|dE0|=7.641e-05, max|dn0|=0)
+     T=0.130: force_diffs=106/128 (max=2.27e-07), E0_or_n0_diffs=128/128 (max|dE0|=4.175e-02, max|dn0|=9)
+     T=0.165: force_diffs=108/128 (max=2.27e-07), E0_or_n0_diffs=128/128 (max|dE0|=7.416e-02, max|dn0|=12)
+
+=== TAMPER TESTS: 6/6 PASSED ===
+SUMMARY_JSON: {"box_N_25_75_x5_HB": 7686, "box_N_50_50_x5_HB": 25941, "chebyshev_3D_1p5_z6p5_nats": "[0.05415, 0.05416]", "chebyshev_N216_z5_nats": "[0.02875, 0.02876]", "claim_type": "partial_result", "com_chi2_naive": 46.98, "com_chi2_ou_disc": 7.331, "data_gz_sha256": "6f89f651eace5ea27f10d947ac804941fac77d781e3e473308aeb0688cde3511", "data_raw_sha256": "0ad196d590a32b03afd3e3d865e3641d120841f7c1217f7a0168f63412f0c89c", "f_ou_trace_sampled": "[0.991893, 0.991894]", "f_swap_b0_N125_rc145": "[0.4463, 0.4464]", "f_swap_b0_N216_rc145": "[0.4356, 0.4357]", "fickian_max_z_robin": 1.814023, "fickian_max_z_slab": 2.0, "fickian_slab_gap_to_2": 1.22e-09, "floor_fixed_N125": "[0.11575, 0.11576]", "floor_fixed_N216": "[0.06716, 0.06717]", "floor_swap_N125": "[0.09237, 0.09238]", "floor_swap_N216": "[0.05350, 0.05351]", "min_dec_gap1_z12_bracket": "[6.525, 6.526]", "polydispersity_delta": "[0.229299, 0.229300]", "precision_digits": 80, "problem": "PC-005290", "status": "PASS", "t06_fs_le_inve": "49->109/128", "t06_ret_le_07": "0->12/128", "tamper_tests_passed": 6, "z_eff_N216_T095": 0.3034, "z_eff_N216_T130": 0.1541, "z_eff_N216_T165": 0.1123}
