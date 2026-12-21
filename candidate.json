@@ -3,20 +3,28 @@
   "problem_number": 5290,
   "title": "Analytical exclusion, non-identifiability, and finite-slab bounds for interface-facilitated glass relaxation (audited 3D polydisperse soft-sphere partial result)",
   "claim_type": "partial_result",
-  "which_open_part": "Proves exact regularity, canonical detailed balance, and periodic COM-removal OU thermostat bias for the inhomogeneous slab-swap-MD system; proves a universal Fickian reaction-diffusion ceiling z_eff(x,T) < 2 under explicit non-degeneracy conditions across absorbing, non-increasing Dirichlet, and Robin boundaries (semi-infinite and finite slab, arbitrary non-increasing bulk decay); proves the exact Chebyshev equioscillation non-identifiability formula Delta*(rho,z) = (z/2)(w - 1 - ln w) and global fixed-window bound Delta*(M,z) < M^2/(16z) between offset power-law (Model P) and linear-barrier (Model L) profiles; proves exact spherical-cap direct swap-overlap, fixed-diameter vs swap-decorrelated random-mixing floor, two-interface suppression, and minimum box-size bounds; and audits 8 shards (1,024 trajectories: 4 orig 150k-step + 4 extended 1.5M-step runs) of the 3D polydisperse soft-sphere model. Does NOT derive a parameter-free first-principles microscopic theory of z(T) and tau(x,T).",
+  "which_open_part": "Proves exact regularity, canonical detailed balance, and exact COM-mode OU thermostat bias (with total KE qualified for O(dt^2) relative-mode Verlet/B-A-B-O splitting error) for the inhomogeneous slab-swap-MD system; proves a universal Fickian reaction-diffusion ceiling z_eff(x,T) < 2 and non-increasing ln(tau/x^2) envelope tested directly on digitized 2D/3D profiles from Ref. [1]; proves the exact Chebyshev equioscillation non-identifiability formula Delta*(rho,z) = (z/2)(w - 1 - ln w) and global fixed-window bound Delta*(M,z) < M^2/(16z) in terms of the asymptotic fitting-window ratio tau_P^asym(x2)/tau_P^asym(x1) = e^M (with separate 1-Lipschitz full-crossover and L2/chi2 bounds); proves exact periodic finite-swap-strip spherical-cap overlap, both bond-weighted and exact Poisson-binomial particle-weighted ideal-gas random-mixing floors, two-interface suppression, and explicit-interval zero-overlap box-size bounds (x_min >= r_{c,max}, L_MD - x_max >= r_{c,max}); and audits 8 shards (1,024 trajectories: 4 orig 150k-step + 4 extended 1.5M-step runs) of the 3D polydisperse soft-sphere model. Does NOT derive a parameter-free first-principles microscopic theory of z(T) and tau(x,T).",
   "main_results": {
     "continuum_polydispersity_delta": "[0.229299, 0.229300]",
     "sigma_bounds_exact": "[29/40, 29/18] = [0.725, 1.611112]",
     "nonadditive_monotonicity_margin": "16/45 in [0.355555, 0.355556]",
     "com_removal_ou_factor_cont": "[0.990066, 0.990067]",
     "com_removal_ou_factor_trace_sampled": "[0.991893, 0.991894]",
+    "com_removal_note": "Exact dt-free identity applies to the COM mode; total E[K_a]/N includes O(dt^2) relative-mode Verlet/B-A-B-O splitting error",
     "com_removal_chi2_dof8": {
       "naive_equipartition": 46.98,
       "ou_cont": 7.288,
       "ou_trace_sampled": 7.331,
       "pooled_N_delta_KE_over_K0": "-0.8066 +/- 0.1247"
     },
-    "fickian_ceiling_z_eff": "< 2 strictly under non-degeneracy conditions (max observed numeric: slab 2.00000000 with deficit 1.22e-09, robin 1.814023, dirichlet_exp 1.932949)",
+    "fickian_ceiling_z_eff": "< 2 strictly under non-degeneracy conditions (max observed numeric: slab 2.00000000 with deficit 1.22e-09, robin 1.814023, dirichlet_exp 1.932949); shifted fit of pure x^2 yields z_fit = 5.452 (3D [0.5,5]), 5.358 (2D [0.5,5]), 11.759 (3D [0.25,1.5])",
+    "source_profile_unshifted_fickian_tests": {
+      "hb_2d_figureS1_c1_secant": "4.01 on [0.75, 2.00] (max_d[ln(tau/x^2)]=+1.972, iso RMSE=0.6331)",
+      "hb_2d_figureS1_c2_to_c6_secants": "2.81 to 3.66 (iso RMSE=0.4915 to 0.7086)",
+      "hb_3d_tx3d_blue": "max_sec=1.847 (band_wc=0.899), iso chi2=0.000, Dir-exp chi2=1.088 (does not violate)",
+      "hb_3d_tx3d_cyan": "max_sec=2.768 (band_wc=1.576), iso chi2=0.575, Dir-exp chi2=4.879 (marginal)",
+      "hb_3d_tx3d_green": "max_sec=2.947 (band_wc=2.062 > 2 on [1.25, 2.25]), iso chi2=3.842, Dir-exp chi2=16.588"
+    },
     "offset_ols_suppression_x0_3.4": {
       "N125": "[0.10532, 0.10533] ([9.494, 9.495]x)",
       "N216": "[0.12304, 0.12305] ([8.127, 8.128]x)"
@@ -31,8 +39,8 @@
       "2D_win_0_5.0_z12": "[0.63062, 0.63063]"
     },
     "fixed_window_global_bound": "Delta*(M, z) < M^2 / (16 z); M_min > 4*sqrt(z*Delta*)",
-    "min_decades_peak_to_peak_1.0_dec": {
-      "note": "outward [nec_floor, suff_ceil]: strictly necessary > lo, sufficient >= hi",
+    "min_asym_window_decades_peak_to_peak_1.0_dec": {
+      "note": "for asymptotic fitting-window ratio tau_P^asym(x2)/tau_P^asym(x1) = rho^z; outward [nec_floor, suff_ceil]: strictly necessary > lo, sufficient >= hi for asymptotic Delta* (1-Lipschitz bound proves Delta_full* < Delta*, so > lo remains necessary for fixed-x0 full crossover)",
       "z2": "[2.807, 2.808]",
       "z4": "[3.848, 3.849]",
       "z6": "[4.663, 4.664]",
@@ -43,17 +51,29 @@
       "N125": "[0.4463, 0.4464]",
       "N216": "[0.4356, 0.4357]"
     },
+    "f_swap_periodic_wrap_test_L8_Lsw2_rc2.4": {
+      "x0": "[0.48032, 0.48033] (< 0.5 due to finite-strip wrap)",
+      "x0.2_and_5.8": "[0.43258, 0.43259]",
+      "x3.0": "0"
+    },
     "ideal_random_mixing_floors_rc1.45": {
       "N125_size_bias_ratio": "[1.25306, 1.25307]",
-      "N125_swap_decorrelated": "[0.09237, 0.09238] (empirical T=0.165: 0.10126, 1.0962x)",
-      "N125_fixed_diameter": "[0.11575, 0.11576] (empirical T=0.165: 0.10126, 0.8748x)",
+      "N125_swap_part_and_bond": "[0.09237, 0.09238] (T=0.165 part_wt_last5: 0.10127 +/- 0.00092, 1.0964x, +9.7sig)",
+      "N125_fixed_part": "[0.10320, 0.10321] (T=0.165 part_wt_last5: 0.10127 +/- 0.00092, 0.9813x, -2.1sig)",
+      "N125_fixed_bond": "[0.11575, 0.11576] (bond-weighted reference; 0.8749x)",
       "N216_size_bias_ratio": "[1.25514, 1.25515]",
-      "N216_swap_decorrelated": "[0.05350, 0.05351] (empirical T=0.165: 0.05812, 1.0863x)",
-      "N216_fixed_diameter": "[0.06716, 0.06717] (empirical T=0.165: 0.05812, 0.8654x)"
+      "N216_swap_part_and_bond": "[0.05350, 0.05351] (T=0.165 part_wt_last5: 0.05811 +/- 0.00055, 1.0861x, +8.3sig)",
+      "N216_fixed_part": "[0.05977, 0.05978] (T=0.165 part_wt_last5: 0.05811 +/- 0.00055, 0.9722x, -3.0sig)",
+      "N216_fixed_bond": "[0.06716, 0.06717] (bond-weighted reference; 0.8653x)"
     },
-    "zero_overlap_min_N_x5.0_rc1.49": {
-      "split_25_75": 7686,
-      "split_50_50": 25941
+    "zero_overlap_min_N_explicit_intervals_cubic_rho1": {
+      "rc_to_5.0_both_interfaces_rc1.49_HB": {"L_MD_min": 7.401, "split_25_75": 961, "split_50_50": 3243},
+      "rc_to_5.0_one_sided_rc1.49_HB": {"L_MD_min": 10.0, "split_25_75": 2371, "split_50_50": 8000},
+      "W5_rc_to_rc_plus_5_both_rc1.49_HB": {"L_MD_min": 9.802, "split_25_75": 2232, "split_50_50": 7533},
+      "W5_rc_to_rc_plus_5_one_sided_rc1.49_HB": {"L_MD_min": 14.802, "split_25_75": 7686, "split_50_50": 25941},
+      "rc_to_5.0_both_interfaces_rc1.45_sim": {"L_MD_min": 7.337, "split_25_75": 936, "split_50_50": 3159},
+      "W5_rc_to_rc_plus_5_one_sided_rc1.45_sim": {"L_MD_min": 14.673, "split_25_75": 7487, "split_50_50": 25269},
+      "infeasible_xmax_1.5_rc1.45": "x_max=1.5 < r_{c,max}=2.33612; no zero-overlap subinterval exists"
     },
     "t060_extension_128_reps": {
       "t_end_ratio": 9.0244,
@@ -73,8 +93,11 @@
   },
   "honest_limits": [
     "Does not derive a first-principles microscopic formula for z(T) or tau(x, T) from atomistic interactions.",
-    "Does not distinguish hierarchical logarithmic barriers (Model P) from linear distance barriers (Model L) on the audited windows (RMSE gap < 0.01 nats).",
-    "Audited 3D boxes (N=125, 216; L_MD=2.5, 3.0) fall far below the zero-direct-overlap threshold N >= 7686 (25/75) or 25941 (50/50) at x_max=5.",
+    "Does not distinguish hierarchical logarithmic barriers (Model P) from linear distance barriers (Model L) on the audited windows (asymptotic RMSE gap < 0.01 nats); Theorem 2(c) does not establish sufficiency for statistical discrimination of the full crossover models without noise covariance and crossover offset.",
+    "In digitized Ref. [1] 3D profiles (tx-3d.pdf), the coldest curve (blue, x in [0.25, 1.00]) does not by itself violate Theorem 2(a)'s unshifted Fickian ceiling (max_sec=1.847), and green's shaded-band violation (2.062) sits at x <= 2.25 < r_{c,max} with unspecified band confidence level; 2D figureS1.pdf omits error bars.",
+    "Audited 3D boxes (N=125, 216; L_MD=2.5, 3.0 < 2*r_{c,max}=4.672) cannot achieve zero overlap even at the slab midpoint and fall far below explicit-interval Theorem 3(d) thresholds (e.g., N >= 961 for 25/75 on [r_{c,max}, 5.0] or 7686 for one-sided W=5 at r_nb=1.49).",
+    "data/slab_summary.json.gz contains no direct size-memory observable (<sigma_i(t) sigma_i(0)> or fixed-sigma_ij(0) control) and no dense-liquid <n_i(0)>/g(r/sigma_ij), so T=0.165 retention-tail comparisons (-2.1sig/-3.0sig vs particle-weighted ideal-gas fixed baseline) are limited to the observed retention tails and do not prove diameter decorrelation.",
+    "Theorem 1(d)'s exact dt-free statement holds for the COM mode only; total E[K_a]/N carries the O(dt^2) relative-mode Verlet/B-A-B-O splitting error.",
     "Audited 3D code evaluates r_ij(t) < 1.45*sigma_ij(t) with current swapped diameters rather than initial sigma_ij(0), uses 50/50 split and r_nb=1.45 vs 25/75 and 1.49 in Ref. [1], and leaves T=0.060 uncrossed at C_B=0.7 in all 12 pooled bins.",
     "At T=0.060, excess bond loss correlates strongly with both f_swap (R^2=0.9704, 0.9923) and cosh (0.9867, 0.9961), so direct overlap cannot be separated from facilitation using those 6 bins alone."
   ],
@@ -85,7 +108,7 @@
     "data_archive": "data/slab_summary.json.gz",
     "data_gz_sha256": "6f89f651eace5ea27f10d947ac804941fac77d781e3e473308aeb0688cde3511",
     "data_raw_sha256": "0ad196d590a32b03afd3e3d865e3641d120841f7c1217f7a0168f63412f0c89c",
-    "tamper_tests_passed": 6
+    "tamper_tests_passed": 9
   },
   "references": [
     "https://doi.org/10.1103/PhysRevLett.132.258201",
