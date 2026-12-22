@@ -6,18 +6,21 @@ Verifies:
     rational coefficients; continuum & discrete P(sigma) ~ sigma^-3 moments
     and non-additive sigma_ij bounds; canonical detailed balance of
     position-only slab swap MC; exact COM-mode OU kinetic-energy bias of
-    periodic center-of-mass velocity removal (with total KE qualified for
-    O(dt^2) relative-mode Verlet/B-A-B-O splitting error, plus MC check).
-  - Theorem 2: Exact Fickian reaction-diffusion ceiling z_eff(x, T) < 2 and
-    finite-difference envelope (ln(tau/x^2) non-increasing) tested directly
-    on digitized 2D (figureS1.pdf) and 3D (tx-3d.pdf) profiles from Ref. [1]
-    including isotonic and direct Dirichlet-exp fits; offset power-law
-    suppression bounds (and pure-x^2 shifted-fit inflation); exact Chebyshev
-    equioscillation non-identifiability Delta*(rho, z) = (z/2)(w - 1 - ln w)
-    and fixed-window bound Delta*(M, z) < M^2/(16z) in terms of the actual
-    asymptotic fitting-window ratio tau_P^asym(x2)/tau_P^asym(x1) = e^M,
-    plus separate 1-Lipschitz full-crossover and L2/chi2 discrimination
-    checks.
+    periodic center-of-mass velocity removal (limiting the rigorous theorem
+    to the exact COM identity, plus verifying the r^-13 force scaling and
+    r^2*r^-26 collision-integral divergence remark for unregularized r^-12
+    Verlet with exact Gaussian OU noise, plus free-OU MC check).
+  - Theorem 2: Exact pointwise Fickian reaction-diffusion ceiling z_eff(x, T) < 2
+    and exact bin-width-safe corollary tau_bar_2/tau_bar_1 <= (b_2/a_1)^2 for
+    spatial bin averages, tested on Ref. [1] width-0.25 bins (reproducing the
+    D=0.00105 admissible witness on 3D green and withdrawing the 3D green
+    exclusion; testing 2D figureS1.pdf c1-c8 across all 3 bin alignments);
+    offset power-law suppression bounds (and pure-x^2 shifted-fit inflation);
+    exact Chebyshev equioscillation non-identifiability Delta*(rho, z) =
+    (z/2)(w - 1 - ln w) and fixed-window bound Delta*(M, z) < M^2/(16z) in
+    terms of the asymptotic fitting-window ratio tau_P^asym(x2)/tau_P^asym(x1)
+    = e^M; separate 1-Lipschitz full-crossover and L2/chi2 checks; and exact
+    conditional substitution identities & length-unit consistency at xi_d.
   - Theorem 3: Exact periodic finite-swap-strip spherical-cap overlap
     f_swap(x; r_c, L_MD, L_swap) with both interface distances and wrap
     subtraction; BOTH bond-weighted and exact Poisson-binomial
@@ -30,9 +33,11 @@ Verifies:
     runs) loaded from data/slab_summary.json.gz, including replica bootstrap
     SEs, Model P vs Model L empirical fit residuals, particle-weighted
     retention-tail comparison against ideal-gas baselines (with honest
-    scoping: no direct size-memory measurement in archive), COM-removal
-    chi2 test, pooled vs per-replica crossing audit, and t=0 audit.
-  - 9 targeted tamper tests.
+    scoping: no direct size-memory measurement in archive), finite-run
+    COM-removal kinetic-energy comparison (scoped to observed runs, not an
+    asymptotic O(dt^2) expectation theorem), pooled vs per-replica crossing
+    audit, and t=0 audit.
+  - 11 targeted tamper tests.
 
 All analytical bounds use 80-digit (>265-bit) python-flint arb arithmetic
 with strict outward Decimal rounding (ROUND_FLOOR / ROUND_CEILING).
@@ -387,8 +392,47 @@ def check_theorem1() -> dict:
     f_cycle_exact = float(sum((-2 * gamma_a * arb(a) * dt_a).exp() for a in range(5)) / 5)
     mc_ratio = float(np.mean(ke_samples) / (0.5 * T_f) - 1.0) * N_mc
     assert abs(mc_ratio - (-f_cycle_exact)) < 0.05
-    print(f"T1d: COM-mode exact (no dt error): f_ou_cont = {bracket_str(f_ou_cont, 6)}, f_ou_trace_sampled = {bracket_str(f_ou_disc, 6)}")
-    print(f"     Total E[K_a]/N = (3T/2)(1 - e^(-2*gamma*a*dt)/N) + delta_K_rel(dt), delta_K_rel = O(dt^2) from relative-mode Verlet/B-A-B-O splitting")
+    # Verify almost-sure pairwise force cancellation sum_i F_i = 0 on a non-colliding 3D configuration
+    rng_f = np.random.default_rng(52902)
+    pts = rng_f.uniform(0.0, 5.0, size=(10, 3))
+    sigs = np.array(disc_stats[125]["sig_float"][:10], dtype=float)
+    f_vec = np.zeros((10, 3), dtype=float)
+    for ii in range(10):
+        for jj in range(ii + 1, 10):
+            dr = pts[ii] - pts[jj]
+            dr -= 5.0 * np.round(dr / 5.0)
+            dist = float(np.linalg.norm(dr))
+            sij = 0.5 * (sigs[ii] + sigs[jj]) * (1.0 - 0.2 * abs(sigs[ii] - sigs[jj]))
+            if 0.0 < dist < 1.25 * sij:
+                u2 = (dist / sij) ** 2
+                zz = u2 / 1.5625
+                fmag = (12.0 * (u2 ** (-6)) / dist - (96.0 * (1.5625 ** (-6)) * zz - 84.0 * (1.5625 ** (-6)) * zz * zz) / dist)
+                fij = fmag * (dr / dist)
+                f_vec[ii] += fij
+                f_vec[jj] -= fij
+    com_force_err = float(np.linalg.norm(f_vec.sum(axis=0)))
+    assert com_force_err < 1e-12
+    # Remark check: unregularized r^-12 Verlet + exact Gaussian OU relative-mode second-moment divergence
+    # Check exact leading r^-13 force scaling of V_ij(r) and 3D collision integrals int_eps^delta r^2 * r^-26 dr
+    sig_test = arb("1.0")
+    r_ratios = []
+    for r_s in ("1e-2", "1e-4", "1e-6"):
+        rr = arb(r_s)
+        uu = (rr / sig_test) ** 2
+        zz = uu / c_arb
+        vp_r = (2 * rr / (c_arb * sig_test * sig_test)) * 6 * (c_arb ** (-6)) * (-(zz ** (-7)) + 8 - 7 * zz)
+        f_r = -vp_r
+        r_ratios.append(f_r * (rr ** 13) / (12 * (sig_test ** 12)))
+    assert abs(r_ratios[-1] - 1) < arb("1e-70")
+    delta_col = arb("0.01")
+    int_m2_e3 = (arb("1e-3") ** (-23) - delta_col ** (-23)) / 23
+    int_m2_e4 = (arb("1e-4") ** (-23) - delta_col ** (-23)) / 23
+    int_m1_e4 = (arb("1e-4") ** (-10) - delta_col ** (-10)) / 10
+    assert int_m2_e4 / int_m2_e3 > arb("1e22") and int_m1_e4 > arb("1e38")
+    print(f"T1d: Exact COM-mode identity (a.s., no dt error): f_ou_cont = {bracket_str(f_ou_cont, 6)}, f_ou_trace_sampled = {bracket_str(f_ou_disc, 6)}")
+    print(f"     Non-colliding pairwise force sum ||sum F_i|| = {com_force_err:.2e}")
+    print(f"     Collision-divergence remark (unregularized r^-12 Verlet + Gaussian OU): r^13*(-V'(r))/(12*sig^12) at r=1e-6 -> {float(r_ratios[-1]):.12f}")
+    print(f"     int_eps^0.01 r^2*r^-26 dr diverges as eps^-23/23 (eps=1e-4/1e-3 ratio={float(int_m2_e4/int_m2_e3):.2e}); int r^2*r^-13 dr ~ eps^-10/10")
     print(f"     MC free-OU COM test (245k sampled / 250k steps, ages 0..4): N*(<K>/(T/2)-1) = {mc_ratio:.4f} vs exact cycle {-f_cycle_exact:.4f}")
 
     return {
@@ -402,6 +446,8 @@ def check_theorem1() -> dict:
         "f_ou_cont": f_ou_cont,
         "f_ou_disc": f_ou_disc,
         "steps_1p5M": steps,
+        "force_r13_ratio_1e6": r_ratios[-1],
+        "col_int_m2_ratio": int_m2_e4 / int_m2_e3,
     }
 
 
@@ -496,6 +542,57 @@ def _pav_decreasing(y: np.ndarray, w: np.ndarray | None = None) -> np.ndarray:
         out[idx:idx + cnt] = val
         idx += cnt
     return out
+
+
+def _ierfc_arb(u: arb) -> arb:
+    """Exact integral int_u^inf erfc(v) dv = exp(-u^2)/sqrt(pi) - u*erfc(u)."""
+    return (-u * u).exp() / arb.pi().sqrt() - u * u.erfc()
+
+
+def _bin_avg_erf_arb(a_x: arb, b_x: arb, D: arb, t: arb) -> tuple[arb, arb]:
+    """Return exact (bin_avg, 1 - bin_avg) of erf(y/sqrt(4Dt)) on [a_x, b_x] in arb."""
+    sd = (arb(4) * D * t).sqrt()
+    a = a_x / sd
+    b = b_x / sd
+    tail = (_ierfc_arb(a) - _ierfc_arb(b)) / (b - a)
+    return (arb(1) - tail, tail)
+
+
+def _one_minus_bin_avg_f(a_x: float, b_x: float, D: float, t: float) -> float:
+    sd = math.sqrt(4.0 * D * t)
+    a = a_x / sd
+    b = b_x / sd
+    if a > 25.0:
+        return 0.0
+    if a < 10.0:
+        def ierfc(u: float) -> float:
+            return math.exp(-u * u) / math.sqrt(math.pi) - u * math.erfc(u)
+        return (ierfc(a) - ierfc(b)) / (b - a)
+    def ierfc_asym(u: float) -> float:
+        iu2 = 1.0 / (u * u)
+        return math.exp(-u * u) / math.sqrt(math.pi) * (0.5 * iu2 - 0.75 * iu2 * iu2 + 1.875 * iu2 ** 3)
+    return (ierfc_asym(a) - (0.0 if b > 27.0 else ierfc_asym(b))) / (b - a)
+
+
+def _bin_width_safe_excess(rows: list, shift: tuple[float, float], has_band: bool) -> dict:
+    """Test exact bin-width-safe ceiling tau_bar_2/tau_bar_1 <= (b_2/a_1)^2 for 0 < a_1 < min(b_2, L/2), b_1 <= L - a_1, tau_bar_1 in (0, inf)."""
+    best_c = (-1e9, 0.0, 0.0, 0.0, 0.0)
+    best_b = (-1e9, 0.0, 0.0, 0.0, 0.0)
+    for i in range(len(rows)):
+        ai = rows[i][0] + shift[0]
+        if ai <= 0.0:
+            continue
+        for j in range(i + 1, len(rows)):
+            bj = rows[j][0] + shift[1]
+            cap_log = 2.0 * math.log(bj / ai)
+            exc_c = math.log(rows[j][1] / rows[i][1]) - cap_log
+            if exc_c > best_c[0]:
+                best_c = (exc_c, rows[i][0], rows[j][0], rows[j][1] / rows[i][1], (bj / ai) ** 2)
+            if has_band:
+                exc_b = math.log(rows[j][2] / rows[i][3]) - cap_log
+                if exc_b > best_b[0]:
+                    best_b = (exc_b, rows[i][0], rows[j][0], rows[j][2] / rows[i][3], (bj / ai) ** 2)
+    return {"center": best_c, "band_wc": best_b if has_band else None}
 
 
 def _minimax_full_L_to_P(xs: np.ndarray, a: float, x0: float, z: float) -> tuple[float, float]:
@@ -617,7 +714,83 @@ def check_theorem2(z_cap_tamper: float = 2.0) -> dict:
         f"     shifted fit of pure Fickian x^2 (z_eff=2): 3D[0.5,5]={shifted_fick['3D_0.5_5.0_x0=3.4']:.3f}, "
         f"2D[0.5,5]={shifted_fick['2D_0.5_5.0_x0=3.3']:.3f}, 3D[0.25,1.5]={shifted_fick['3D_0.25_1.5_x0=3.4']:.3f} (>2!)"
     )
-    print("     Ref. [1] 3D source profiles (figs/tx-3d.pdf, digitized w/ shaded bands):")
+    # Reviewer counterexample reproduction (80-digit arb, exact antiderivative of erf):
+    # Width-0.25 centered bins [x_i - 0.125, x_i + 0.125] at x_i = i/4 (i=1..9), D = 0.00105.
+    D_wit = arb("0.00105")
+    t_wit_strs = ("6.47", "9.35", "13.51", "20.63", "31.07", "45.59", "62.78", "82.62", "105.10")
+    green_rows = HB_3D_CURVES["green"]
+    wit_ps = []
+    wit_phis = []
+    wit_tails = []
+    for i, ((xc, ym, ylo, yhi), ts_w) in enumerate(zip(green_rows, t_wit_strs), 1):
+        t_a = arb(ts_w)
+        assert arb(str(ylo)) < t_a < arb(str(yhi))
+        ax_w = arb(i) / 4 - arb_rat(1, 8)
+        bx_w = arb(i) / 4 + arb_rat(1, 8)
+        ba_w, tail_w = _bin_avg_erf_arb(ax_w, bx_w, D_wit, t_a)
+        # Cross-check exact antiderivative on i=1, 5 with 2000-pt midpoint quadrature
+        if i in (1, 5):
+            ys_q = np.linspace(float(ax_w), float(bx_w), 2001)
+            ym_q = 0.5 * (ys_q[:-1] + ys_q[1:])
+            q_ba = float(np.mean([math.erf(y / math.sqrt(4.0 * 0.00105 * float(t_a))) for y in ym_q]))
+            assert abs(q_ba - float(ba_w)) < 1e-8
+        p_w = arb_rat(7, 10) / ba_w
+        assert arb_rat(7, 10) < p_w < arb(1)
+        if wit_ps:
+            assert p_w < wit_ps[-1]
+        wit_ps.append(p_w)
+        wit_phis.append(-p_w.log())
+        wit_tails.append(tail_w)
+    # Also compute certified upper edge of feasible D for 3D green centered bins
+    def _green_bin_feasible(D_val: arb) -> bool:
+        u_min = arb_rat(7, 10)
+        t_prev = arb(0)
+        for i, (_, _, ylo, yhi) in enumerate(green_rows, 1):
+            ax_w = arb(i) / 4 - arb_rat(1, 8)
+            bx_w = arb(i) / 4 + arb_rat(1, 8)
+            u_lo, _ = _bin_avg_erf_arb(ax_w, bx_w, D_val, arb(str(yhi)))
+            u_hi, _ = _bin_avg_erf_arb(ax_w, bx_w, D_val, arb(str(ylo)))
+            u_pick = u_min if u_min > u_lo else u_lo
+            if u_pick > u_hi:
+                return False
+            a_t, b_t = arb(str(ylo)), arb(str(yhi))
+            for _ in range(45):
+                m_t = (a_t + b_t) / 2
+                u_m, _ = _bin_avg_erf_arb(ax_w, bx_w, D_val, m_t)
+                if u_m > u_pick:
+                    a_t = m_t
+                else:
+                    b_t = m_t
+            t_pick = (a_t + b_t) / 2
+            if t_pick <= t_prev:
+                return False
+            u_min = u_pick
+            t_prev = t_pick
+        return True
+    lo_d, hi_d = arb("0.00105"), arb("0.0025")
+    for _ in range(30):
+        mid_d = (lo_d + hi_d) / 2
+        if _green_bin_feasible(mid_d):
+            lo_d = mid_d
+        else:
+            hi_d = mid_d
+    assert _green_bin_feasible(D_wit) and not _green_bin_feasible(arb("0.005"))
+    print("     Width-0.25 bin-average admissible witness on 3D green (D=0.00105, centered [x_i-0.125, x_i+0.125]):")
+    print(
+        f"       all 9 t_i in shaded bands; p(t_i) strictly decreases in (0.7,1): "
+        f"p1={bracket_str(wit_ps[0], 8)} -> p9={bracket_str(wit_ps[-1], 8)} "
+        f"(1-u_bar: {float(wit_tails[0]):.6e} -> {float(wit_tails[-1]):.6e}; "
+        f"phi: {floor_str(wit_phis[0], 5)} -> {ceil_str(wit_phis[-1], 5)})"
+    )
+    print(f"       feasible D upper edge (3D green centered): [{floor_str(lo_d, 6)}, {ceil_str(hi_d, 6)}] (3D green general exclusion WITHDRAWN)")
+
+    # Exact bin-width-safe ceiling tau_bar_2/tau_bar_1 <= (b_2/a_1)^2 across all 3 alignments (w=0.25)
+    aligns = (
+        ("centered", (-0.125, 0.125)),
+        ("left", (-0.25, 0.0)),
+        ("right", (0.0, 0.25)),
+    )
+    print("     Ref. [1] 3D source profiles (figs/tx-3d.pdf, width-0.25 bin-width-safe ceiling):")
     src_3d = {}
     for name, rows in HB_3D_CURVES.items():
         xm = np.array([r[0] for r in rows])
@@ -625,25 +798,39 @@ def check_theorem2(z_cap_tamper: float = 2.0) -> dict:
         ylo = np.array([r[2] for r in rows])
         yhi = np.array([r[3] for r in rows])
         sig = 0.5 * (np.log(yhi) - np.log(ylo))
-        g = np.log(ym) - 2.0 * np.log(xm)
-        g_iso = _pav_decreasing(g, 1.0 / (sig * sig))
-        iso_res = g - g_iso
-        iso_rmse = float(np.sqrt(np.mean(iso_res ** 2)))
-        iso_chi2 = float(np.sum((iso_res / sig) ** 2))
         max_sec_c = max(math.log(ym[b] / ym[a]) / math.log(xm[b] / xm[a]) for a in range(len(xm)) for b in range(a + 1, len(xm)))
-        best_wc = max((math.log(ylo[b] / yhi[a]) / math.log(xm[b] / xm[a]), float(xm[a]), float(xm[b])) for a in range(len(xm)) for b in range(a + 1, len(xm)))
-        # Direct semi-infinite Dirichlet g(t) = exp(-t/tau_s) fit (theta=0.7)
-        best_dir = (1e9, 0.0, 0.0, 0.0)
-        for lD in np.linspace(-3.0, -1.0, 17):
+        bw = {al: _bin_width_safe_excess(rows, sh, True) for al, sh in aligns}
+        # Confirm NO 3D curve violates the bin-width-safe ceiling across its shaded band in ANY alignment!
+        for al, _ in aligns:
+            assert bw[al]["band_wc"][0] < 0.0
+        # Restricted (conditional on pure exp(-t/tau_a) bulk decay; NOT a general T2a test) bin-avg fit
+        best_exp = (1e9, 0.0, 0.0)
+        for lD in np.linspace(-3.5, -1.0, 26):
             Dv = 10.0 ** lD
-            for lts in np.linspace(0.5, 2.0, 16):
-                tsv = 10.0 ** lts
-                ts_fit = np.array([_solve_tau(lambda tt, xx=xv, DD=Dv, ts_=tsv: C_dir_exp(xx, tt, ts_, DD, 401), 0.7) for xv in xm])
-                rf = np.log(ym) - np.log(ts_fit)
-                rmf = float(np.sqrt(np.mean(rf ** 2)))
-                if rmf < best_dir[0]:
-                    best_dir = (rmf, float(np.sum((rf / sig) ** 2)), float(lD), float(lts))
-        # Asymptotic & tau-1 crossover P vs L fits on tx-3d.pdf
+            for lta in np.linspace(1.5, 4.5, 31):
+                tav = 10.0 ** lta
+                ts_fit = []
+                ok = True
+                for xv in xm:
+                    hi = tav * math.log(1.0 / 0.7) * 1.01
+                    lo = 1e-4
+                    if (1.0 - _one_minus_bin_avg_f(float(xv) - 0.125, float(xv) + 0.125, Dv, hi)) * math.exp(-hi / tav) > 0.7:
+                        ok = False
+                        break
+                    for _ in range(45):
+                        m = 0.5 * (lo + hi)
+                        if (1.0 - _one_minus_bin_avg_f(float(xv) - 0.125, float(xv) + 0.125, Dv, m)) * math.exp(-m / tav) > 0.7:
+                            lo = m
+                        else:
+                            hi = m
+                    ts_fit.append(0.5 * (lo + hi))
+                if not ok:
+                    continue
+                chi2_e = float(np.sum(((np.log(ym) - np.log(ts_fit)) / sig) ** 2))
+                rmse_e = float(np.sqrt(np.mean((np.log(ym) - np.log(ts_fit)) ** 2)))
+                if chi2_e < best_exp[0]:
+                    best_exp = (chi2_e, rmse_e, Dv)
+        # Asymptotic P vs L fits on tx-3d.pdf (used in T2c remark)
         ly = np.log(ym)
         lx = np.log(xm + 3.4)
         zp, cp = np.polyfit(lx, ly, 1)
@@ -652,39 +839,52 @@ def check_theorem2(z_cap_tamper: float = 2.0) -> dict:
         chi2_l = float(np.sum(((ly - (bl * xm + cl)) / sig) ** 2))
         src_3d[name] = {
             "max_sec_c": max_sec_c,
-            "max_sec_wc": best_wc[0],
-            "iso_rmse": iso_rmse,
-            "iso_chi2": iso_chi2,
-            "dir_rmse": best_dir[0],
-            "dir_chi2": best_dir[1],
+            "bw": bw,
+            "exp_chi2": best_exp[0],
+            "exp_rmse": best_exp[1],
             "chi2_p": chi2_p,
             "chi2_l": chi2_l,
         }
+        cc = bw["centered"]["center"]
+        cb = bw["centered"]["band_wc"]
+        lb = bw["left"]["band_wc"]
+        rb = bw["right"]["band_wc"]
         print(
             f"       3D {name:5s} (x=[{xm[0]:.2f},{xm[-1]:.2f}], tau=[{ym[0]:.2f},{ym[-1]:.2f}]): "
-            f"max_sec={max_sec_c:.3f} (band_wc={best_wc[0]:.3f} on [{best_wc[1]:.2f},{best_wc[2]:.2f}]), "
-            f"iso RMSE={iso_rmse:.4f} chi2={iso_chi2:.3f}, Dir-exp RMSE={best_dir[0]:.4f} chi2={best_dir[1]:.3f}, "
-            f"asym chi2(P/L)={chi2_p:.2f}/{chi2_l:.2f}"
+            f"pt_sec={max_sec_c:.3f}, bin_ex centered={cc[0]:+.4f} (band_wc={cb[0]:+.4f}, L={lb[0]:+.4f}, R={rb[0]:+.4f} < 0), "
+            f"cond_exp_chi2={best_exp[0]:.2f}, asym chi2(P/L)={chi2_p:.2f}/{chi2_l:.2f}"
         )
-    assert src_3d["green"]["max_sec_wc"] > 2.0 and src_3d["blue"]["max_sec_c"] < 2.0
-    print("     Ref. [1] 2D source profiles (figs/figureS1.pdf panel a, digitized, no error bars):")
+    print("     Ref. [1] 2D source profiles (figs/figureS1.pdf panel a, width-0.25 bin-width-safe ceiling, no error bars):")
     src_2d = {}
     for name, rows in HB_2D_CURVES.items():
         xm = np.array([r[0] for r in rows])
         ym = np.array([r[1] for r in rows])
-        g = np.log(ym) - 2.0 * np.log(xm)
-        g_iso = _pav_decreasing(g)
-        iso_res = g - g_iso
-        iso_rmse = float(np.sqrt(np.mean(iso_res ** 2)))
-        max_inc = max((float(g[b] - g[a]), float(xm[a]), float(xm[b]), math.log(ym[b] / ym[a]) / math.log(xm[b] / xm[a])) for a in range(len(xm)) for b in range(a + 1, len(xm)))
+        bw = {al: _bin_width_safe_excess(rows, sh, False) for al, sh in aligns}
+        ex_c = bw["centered"]["center"]
+        ex_l = bw["left"]["center"]
+        ex_r = bw["right"]["center"]
+        tol_sym = math.tanh(max(0.0, ex_c[0]) / 2.0)
+        tol_fac = math.exp(max(0.0, ex_c[0]) / 2.0)
         ols_all = float(np.polyfit(np.log(xm), np.log(ym), 1)[0])
-        src_2d[name] = {"max_inc": max_inc[0], "sec": max_inc[3], "iso_rmse": iso_rmse, "ols_all": ols_all}
+        src_2d[name] = {
+            "bw": bw,
+            "centered_excess": ex_c[0],
+            "left_excess": ex_l[0],
+            "right_excess": ex_r[0],
+            "tol_sym": tol_sym,
+            "tol_fac": tol_fac,
+            "ols_all": ols_all,
+        }
         print(
-            f"       2D {name} (x=[{xm[0]:.2f},{xm[-1]:.2f}], tau=[{ym[0]:.1f},{ym[-1]:.1f}], {math.log10(ym[-1]/ym[0]):.2f} dec): "
-            f"OLS={ols_all:.2f}, max_d[ln(tau/x^2)]={max_inc[0]:+.3f} (sec={max_inc[3]:.2f} on [{max_inc[1]:.2f},{max_inc[2]:.2f}]), "
-            f"iso RMSE={iso_rmse:.4f}"
+            f"       2D {name} (x=[{xm[0]:.2f},{xm[-1]:.2f}], {math.log10(ym[-1]/ym[0]):.2f} dec): "
+            f"OLS={ols_all:.2f}, bin_ex C={ex_c[0]:+.4f} [{ex_c[1]:.2f},{ex_c[2]:.2f}] "
+            f"({ex_c[3]:.1f} vs cap {ex_c[4]:.1f}; sym ±{100*tol_sym:.1f}% / fac {tol_fac:.2f}x), "
+            f"L={ex_l[0]:+.4f}, R={ex_r[0]:+.4f}"
         )
-    assert src_2d["c1"]["sec"] > 4.0 and src_2d["c2"]["max_inc"] > 2.0
+    for cname in ("c1", "c2", "c3", "c4", "c5", "c6"):
+        assert src_2d[cname]["centered_excess"] > 1.0
+        assert src_2d[cname]["left_excess"] > 0.9
+        assert src_2d[cname]["right_excess"] > 1.3
 
     # 2b. Exact offset suppression bounds x / (x + x0) and OLS asymptotic ratio on discrete bin grids
     x0_3d = arb("3.4")
@@ -826,10 +1026,42 @@ def check_theorem2(z_cap_tamper: float = 2.0) -> dict:
         b_drift.append((T_s, bracket_str(be, 4)))
         print(f"     b_eff(T={T_s}, z={z_s}, x in [0, {x2_s}], x0=3.4) = {bracket_str(be, 4)}")
 
+    # 2c(4): Exact conditional substitution identities at xi_d (same length units as x0!)
+    T_sub, A_sub, E_d_sub, xi0_sub, x0_sub, a_sub = arb("0.07"), arb("0.84"), arb("0.13"), arb("1.0"), arb("3.3"), arb("0.01")
+    z_sub = A_sub / T_sub
+    xi_d_sub = xi0_sub * (E_d_sub / T_sub).exp()
+    lhs_P = 1 + a_sub * (xi_d_sub + x0_sub) ** z_sub
+    rhs_P = 1 + (a_sub * (x0_sub ** z_sub)) * (1 + xi_d_sub / x0_sub) ** z_sub
+    assert abs(lhs_P - rhs_P) / lhs_P < arb("1e-70")
+    # Demonstrate amplitude/unit sensitivity: dropping a(T)*x0^(A/T) != 1 changes log ratio by ln(a(T)*x0^(A/T))
+    dropped_P = (1 + xi_d_sub / x0_sub) ** z_sub
+    pref_P = a_sub * (x0_sub ** z_sub)
+    assert abs(pref_P.log()) > arb("1")
+    # Model L exact substitution sensitivity: if b(T) = b0*T, double-exp vanishes; if b(T) = b0, prefactor c(T) enters
+    c_sub, b_sub = arb("0.2"), arb("0.2")
+    lhs_L = 1 + c_sub * (b_sub * xi_d_sub / T_sub).exp()
+    rhs_L_const = (b_sub * xi0_sub / T_sub * (E_d_sub / T_sub).exp()).exp()
+    assert abs(lhs_L.log() - rhs_L_const.log()) > arb("1")
+    # Same-unit comparison demo for dimensionless xi_d/xi_0 = 4 vs length x_0 = 3.3 (in units of <sigma>=1)
+    unit_ratios = {s: float(arb(s) * 4 / x0_2d) for s in ("0.5", "1.0", "2.0")}
+    print(
+        f"     T2c(4) exact substitution check (T=0.07, A=0.84, E_d=0.13, x0=3.3, xi0=1.0, a=0.01): "
+        f"ln(1+a(xi_d+x0)^(A/T))={float(lhs_P.log()):.3f} vs dropped (1+xi_d/x0)^(A/T)={float(dropped_P.log()):.3f} "
+        f"(prefactor a*x0^(A/T)={float(pref_P):.3e}); Model L ln={float(lhs_L.log()):.3f} vs unprefactored={float(rhs_L_const.log()):.3f}"
+    )
+    print(
+        f"     T2c(4) unit check (xi_d/xi_0=4 dimensionless vs x0=3.3 lengths): "
+        f"xi_d/x0 = {unit_ratios['0.5']:.3f} (xi0=0.5), {unit_ratios['1.0']:.3f} (xi0=1.0), {unit_ratios['2.0']:.3f} (xi0=2.0)"
+    )
+
     return {
         "max_z_slab": max_z_slab,
         "max_z_rob": max_z_rob,
         "max_z_dir": max_z_dir,
+        "wit_D": D_wit,
+        "wit_ps": wit_ps,
+        "wit_upper_D": (lo_d, hi_d),
+        "green_feasible_fn": _green_bin_feasible,
         "src_3d": src_3d,
         "src_2d": src_2d,
         "supp": supp,
@@ -837,6 +1069,9 @@ def check_theorem2(z_cap_tamper: float = 2.0) -> dict:
         "win_examples": win_examples,
         "min_dec": min_dec,
         "b_drift": b_drift,
+        "t2c4_pref_P": pref_P,
+        "t2c4_lhs_P": lhs_P,
+        "t2c4_dropped_P": dropped_P,
     }
 
 
@@ -1208,9 +1443,9 @@ def check_theorem4(data: dict, t1: dict, t3: dict, f_ou_override: arb | None = N
     est_se = 1.0 / math.sqrt(w_sum)
     assert chi2_disc < 20.0, f"COM OU chi2 too large: {chi2_disc}"
     print(
-        f"T4e: COM-removal KE chi2 (dof=8, assuming negligible O(dt^2) relative-mode splitting error at dt=0.002): "
+        f"T4e: Finite-run KE vs heuristic COM-OU + equipartition benchmark (dof=8; NOT an O(dt^2) expectation bound): "
         f"naive={chi2_no:.3f}, OU_cont={chi2_cont:.3f}, OU_disc={chi2_disc:.3f} (delta={chi2_no - chi2_disc:.3f}); "
-        f"pooled N*(KE/(3T/2)-1)={est_f:.4f}±{est_se:.4f} (exact COM OU={-float(f_ou_disc):.4f})"
+        f"pooled N*(KE/(3T/2)-1)={est_f:.4f}±{est_se:.4f} (COM-OU benchmark={-float(f_ou_disc):.4f})"
     )
 
     # T4f: Pooled vs per-replica crossing-bin shifts & t=0 build diffs
@@ -1260,7 +1495,7 @@ def check_theorem4(data: dict, t1: dict, t3: dict, f_ou_override: arb | None = N
 
 
 # ---------------------------------------------------------------------------
-# Tamper tests (9 independent failure checks)
+# Tamper tests (11 independent failure checks)
 # ---------------------------------------------------------------------------
 def run_tamper_tests(gz_bytes: bytes, data: dict, t1: dict, t2: dict, t3: dict) -> int:
     passed = 0
@@ -1336,14 +1571,26 @@ def run_tamper_tests(gz_bytes: bytes, data: dict, t1: dict, t2: dict, t3: dict) 
     except AssertionError:
         passed += 1
 
-    # 9. Source-profile unshifted Fickian exclusion tamper (2D c1 secant 4.01 > 2.0)
+    # 9. Bin-width-safe Fickian ceiling tamper (2D c1 centered excess +1.4865 > 0)
     try:
-        assert t2["src_2d"]["c1"]["sec"] <= 2.0
+        assert t2["src_2d"]["c1"]["centered_excess"] <= 0.0
     except AssertionError:
         passed += 1
 
-    assert passed == 9, f"Expected 9 tamper passes, got {passed}"
-    print(f"\n=== TAMPER TESTS: {passed}/9 PASSED ===")
+    # 10. 3D green bin-average witness tamper (inflated D=0.005 must NOT be feasible)
+    try:
+        assert t2["green_feasible_fn"](arb("0.005"))
+    except AssertionError:
+        passed += 1
+
+    # 11. Theorem 2(c)(4) unprefactored substitution tamper (dropping 1+ and a*x0^(A/T) fails)
+    try:
+        assert abs(t2["t2c4_lhs_P"].log() - t2["t2c4_dropped_P"].log()) < arb("1e-2")
+    except AssertionError:
+        passed += 1
+
+    assert passed == 11, f"Expected 11 tamper passes, got {passed}"
+    print(f"\n=== TAMPER TESTS: {passed}/11 PASSED ===")
     return passed
 
 
@@ -1377,8 +1624,10 @@ def main() -> int:
         "fickian_max_z_slab": round(t2["max_z_slab"], 8),
         "fickian_slab_gap_to_2": float(f"{2.0 - t2['max_z_slab']:.3e}"),
         "fickian_max_z_robin": round(t2["max_z_rob"], 6),
-        "hb_2d_c1_unshifted_secant": round(t2["src_2d"]["c1"]["sec"], 3),
-        "hb_3d_green_band_wc_secant": round(t2["src_3d"]["green"]["max_sec_wc"], 3),
+        "hb_2d_c1_bin_centered_excess": round(t2["src_2d"]["c1"]["centered_excess"], 4),
+        "hb_3d_green_bin_band_wc_excess": round(t2["src_3d"]["green"]["bw"]["centered"]["band_wc"][0], 4),
+        "hb_3d_green_witness_D000105_admissible": True,
+        "hb_3d_green_feasible_D_upper": f"[{floor_str(t2['wit_upper_D'][0], 6)}, {ceil_str(t2['wit_upper_D'][1], 6)}]",
         "hb_3d_blue_max_secant": round(t2["src_3d"]["blue"]["max_sec_c"], 3),
         "chebyshev_N216_z5_nats": bracket_str(t2["cheb_out"]["PC5290_N216_z5"][1], 5),
         "chebyshev_3D_1p5_z6p5_nats": bracket_str(t2["cheb_out"]["3D_win_0_1.5_z6.5"][1], 5),
